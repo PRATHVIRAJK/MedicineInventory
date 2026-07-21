@@ -1,10 +1,8 @@
 # MedicineInventory
 
-A Clean Architecture ASP.NET Core solution for tracking medicine stock and sales: a Web API with an event-driven sales pipeline backed by Kafka, plus an MVC front end that consumes it.
+A Clean Architecture ASP.NET Core solution for tracking medicine stock and sales: a Web API with an event-driven sales pipeline backed by Kafka, plus a React single-page front end that consumes it.
 
 ## Architecture
-
-Five projects. The API-side four follow Clean Architecture, dependencies flowing inward; the MVC app is a separate front end that talks to the API purely over HTTP.
 
 ```
 MedicineInventory            (Web API — controllers, Program.cs, exception handler)
@@ -13,7 +11,9 @@ MedicineInventory            (Web API — controllers, Program.cs, exception han
        -> MedicineInventory.Domain    (entities, repository/producer interfaces, exceptions)
   -> MedicineInventory.Infrastructure
 
-MedicineInventory.MVC        (Razor MVC front end — calls the API over HTTP, no direct project reference)
+MedicineInventory.Tests      (xUnit + Moq — services and controllers)
+
+MedicineInventory.Web        (React + Vite SPA — calls the API over HTTP, no direct project reference)
 ```
 
 | Project | Contents |
@@ -22,14 +22,16 @@ MedicineInventory.MVC        (Razor MVC front end — calls the API over HTTP, n
 | `MedicineInventory.Application` | `IMedicineService`/`MedicineService`, `ISaleService`/`SaleService`, DTOs (`MedicineDto`, `SaleDto`), AutoMapper `MappingProfile` |
 | `MedicineInventory.Infrastructure` | `MedicineRepository`/`SaleRepository` (JSON file persistence), `KafkaProducer`, `InventoryConsumer`/`SalesConsumer` (background services) |
 | `MedicineInventory` | `MedicinesController`, `SalesController`, `GlobalExceptionHandler`, `Program.cs` |
-| `MedicineInventory.MVC` | `MedicinesController`, `SalesController` (both AJAX-aware via `AjaxAwareController`), `ApiService` (typed `HttpClient` wrapper around the API), Razor views |
+| `MedicineInventory.Tests` | xUnit tests for `MedicineService`/`SaleService` and `MedicinesController`/`SalesController` |
+| `MedicineInventory.Web` | React (Vite, JS) SPA — routed pages for Medicines and Sales, calling the API via `fetch` |
 
 Targets **.NET 10**.
 
 ## Prerequisites
 
 - .NET 10 SDK (only needed if running outside Docker)
-- Docker Desktop — runs Kafka, and optionally the API and MVC app too
+- Node.js 20+ / npm (only needed if running the front end outside Docker)
+- Docker Desktop — runs Kafka, and optionally the API and web app too
 
 ## Running it
 
@@ -45,13 +47,15 @@ Brings up three containers:
 |---|---|---|
 | `kafka` | `medicine-inventory-kafka` | `localhost:9092` (broker) |
 | `api` | `medicine-inventory-api` | http://localhost:5296 (Swagger at `/swagger`) |
-| `mvc` | `medicine-inventory-mvc` | http://localhost:5237 |
+| `web` | `medicine-inventory-web` | http://localhost:5237 |
 
-`api` waits for Kafka's healthcheck before starting; `mvc` waits for `api`. The API's `App_Data` folder (its JSON data files) is persisted in the `api-data` named volume, so data survives `docker compose down` (but not `docker compose down -v`).
+`api` waits for Kafka's healthcheck before starting; `web` waits for `api`. The API's `App_Data` folder (its JSON data files) is persisted in the `api-data` named volume, so data survives `docker compose down` (but not `docker compose down -v`).
+
+`web` is a two-stage build: the React app is compiled with Vite, then served as static files by nginx (see `MedicineInventory.Web/Dockerfile`). nginx also reverse-proxies `/api/*` to the `api` container (`MedicineInventory.Web/nginx.conf`), so the browser only ever talks to one origin.
 
 Stop everything with `docker compose down`.
 
-### Option B: run locally with `dotnet run`
+### Option B: run locally with `dotnet run` / `npm run dev`
 
 **1. Start Kafka only:**
 
@@ -73,13 +77,15 @@ dotnet run --project MedicineInventory/MedicineInventory.csproj
 
 Listens on `http://localhost:5296` (see `MedicineInventory/Properties/launchSettings.json`). Swagger UI is available at `/swagger` in the `Development` environment.
 
-**3. Run the MVC app:**
+**3. Run the web app:**
 
 ```bash
-dotnet run --project MedicineInventory.MVC/MedicineInventory.MVC.csproj
+cd MedicineInventory.Web
+npm install
+npm run dev
 ```
 
-Listens on `http://localhost:5237` and calls the API at the URL in `ApiSettings:BaseUrl` (defaults to `http://localhost:5296/`).
+Listens on `http://localhost:5173`. Vite's dev server proxies `/api/*` to `http://localhost:5296` (see `server.proxy` in `vite.config.js`), so no CORS setup or extra configuration is needed — just make sure the API is running first.
 
 ## Configuration
 
@@ -91,15 +97,9 @@ Listens on `http://localhost:5237` and calls the API at the URL in `ApiSettings:
 }
 ```
 
-`MedicineInventory.MVC/appsettings.json`:
+In Docker Compose this is overridden via `Kafka__BootstrapServers=kafka:29092` to use the container's internal network name instead of `localhost`.
 
-```json
-{
-  "ApiSettings": { "BaseUrl": "http://localhost:5296/" }
-}
-```
-
-In Docker Compose, both are overridden via environment variables (`Kafka__BootstrapServers=kafka:29092`, `ApiSettings__BaseUrl=http://api:8080/`) to use the containers' internal network names instead of `localhost`.
+The web app has no equivalent runtime config: it always calls the relative path `/api/...`, and the *environment* it runs in resolves where that goes — Vite's dev proxy locally, nginx's reverse proxy in Docker.
 
 ## Persistence
 
@@ -164,23 +164,30 @@ The `201 Created` response from `POST /api/sales` echoes the *submitted* DTO, no
 
 `MedicineService` and `SaleService` each cache their list/by-id reads in memory for 5 minutes. Both Kafka consumers invalidate the relevant cache entries after they write, so sales and stock changes show up on the next request rather than waiting out the TTL.
 
-## MVC front end
+## Web front end
 
-`MedicineInventory.MVC` is a Razor MVC app, not a single project reference away from the API — it only talks to it over HTTP via `ApiService` (a typed `HttpClient`).
+`MedicineInventory.Web` is a React SPA built with Vite (plain JS, no TypeScript). It has no project reference to the API — it only talks to it over HTTP, via `fetch` wrappers in `src/api/`.
 
 ### Pages
 
-- **Medicines** (`/`) — list, with:
+Client-side routed with `react-router-dom` — no full page reloads between them:
+
+- **Medicines** (`/medicines`) — list, with:
   - Red row highlight for medicines expiring within 30 days, yellow for stock below 10 (red takes priority when both apply).
-  - A search box (`?searchTerm=`) that calls `GET /api/medicines/search`.
+  - A search box that calls `GET /api/medicines/search`.
   - Add / Edit / Delete (with a confirmation page).
-- **Sales** (`/Sales`) — list (showing the resolved medicine name) and a Record Sale form with a medicine dropdown.
+- **Sales** (`/sales`) — list (showing the resolved medicine name) and a Record Sale form with a medicine dropdown.
 
-### Navigation model: PJAX, not a true SPA
+Prices are displayed in Indian Rupees (`toLocaleString('en-IN', { style: 'currency', currency: 'INR' })`).
 
-Clicking links or submitting forms doesn't cause full page reloads — `wwwroot/js/spa.js` intercepts same-origin navigation, fetches the target with an `X-Requested-With: fetch` header, and swaps the response into `#app-content` in `_Layout.cshtml`, using `history.pushState`/`popstate` to keep the URL bar and back/forward buttons working.
+### How it talks to the API
 
-This is **PJAX** (pushState + AJAX over server-rendered HTML), not a client-side-framework SPA: `MedicinesController`/`SalesController` (via the shared `AjaxAwareController` base class) still render everything server-side with Razor. When a request carries the AJAX header, the same `.cshtml` view is rendered as a `PartialView` (no layout) instead of a full `View`, with the page title sent back via an `X-Page-Title` header for the client to apply to `document.title`. POST successes signal the client via an `X-Redirect-To` header instead of a real HTTP redirect, so the client can fetch the target itself and manage history. Direct URL navigation and page refreshes still render full pages — no JavaScript is required for the app to function, only for the smoother navigation.
+Every request goes to the relative path `/api/...`:
+
+- In dev (`npm run dev`), Vite's `server.proxy` forwards `/api/*` to `http://localhost:5296`.
+- In Docker, nginx's `location /api/` block reverse-proxies to the `api` container.
+
+Server-side validation errors (ASP.NET Core's automatic `ValidationProblemDetails` for invalid `[Required]`/`[Range]`/`[StringLength]` DTOs) are parsed out of the response body and shown per-field on the form; client-side validation runs first so most of these never reach the server.
 
 ## Error handling
 
@@ -192,12 +199,31 @@ This is **PJAX** (pushState + AJAX over server-rendered HTML), not a client-side
 
 `GetById` endpoints instead return ASP.NET Core's built-in `NotFound()` (a plainer 404 shape) rather than throwing — a deliberate difference between read paths and mutating paths (`Update`/`Delete` throw `NotFoundException`).
 
-DTO validation (`[Required]`, `[Range]`, `[StringLength]`) is enforced automatically by `[ApiController]`'s model binding — invalid requests get a 400 with per-field messages before reaching the controller action. Note that the MVC-side `MedicineViewModel`/`SaleViewModel` don't mirror these attributes, so invalid input can pass MVC's own validation and only fail once it reaches the API, surfacing as a generic "Failed to add medicine"/"Failed to record sale" error rather than a field-specific one.
+DTO validation (`[Required]`, `[Range]`, `[StringLength]`) is enforced automatically by `[ApiController]`'s model binding — invalid requests get a 400 with per-field messages before reaching the controller action.
+
+## Testing
+
+**.NET** (`MedicineInventory.Tests`, xUnit + Moq):
+
+```bash
+dotnet test MedicineInventory.Tests/MedicineInventory.Tests.csproj
+```
+
+Covers `MedicineService`/`SaleService` (caching, cache invalidation, not-found handling, Kafka event publishing, medicine-name enrichment) and `MedicinesController`/`SalesController` (model-state validation, status codes, search filtering).
+
+**React** (`MedicineInventory.Web`, Vitest + Testing Library):
+
+```bash
+cd MedicineInventory.Web
+npm test          # single run
+npm run test:watch
+```
+
+Covers the `api/` fetch wrappers and the Medicines/Sales pages (loading/empty/error states, client-side validation, success-banner navigation, server-error surfacing).
 
 ## Known limitations
 
 - **AutoMapper licensing**: the app uses AutoMapper 15.x, which prints a "Lucky Penny Software" license warning at startup. Free for development/testing; a paid license is required for production use.
 - **Kafka is a hard dependency for sales**: with no broker reachable, `POST /api/sales` hangs (librdkafka's default `message.timeout.ms` is 5 minutes) rather than failing fast.
 - **Medicine deletes/updates are not undoable** — the JSON-file repositories have no soft-delete or audit trail.
-- **`Views/Home`** (`Index.cshtml`, `Privacy.cshtml`) still exist in the MVC project but there's no `HomeController` — they're unreachable leftovers from the default project template.
-- **MVC-side validation is not a mirror of the API's DTO validation** — see the note under Error handling above.
+- **No end-to-end/CI test wiring yet** — `MedicineInventory.Tests` and the Vitest suite both run locally but aren't hooked into a CI pipeline in this repo.
