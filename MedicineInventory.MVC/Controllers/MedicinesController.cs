@@ -1,10 +1,10 @@
-﻿using MedicineInventory.MVC.Models;
+using MedicineInventory.MVC.Models;
 using MedicineInventory.MVC.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MedicineInventory.MVC.Controllers
 {
-    public class MedicinesController : Controller
+    public class MedicinesController : AjaxAwareController
     {
         private readonly ApiService _api;
 
@@ -13,15 +13,19 @@ namespace MedicineInventory.MVC.Controllers
             _api = api;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchTerm)
         {
-            var medicines = await _api.GetMedicinesAsync();
-            return View(medicines);
+            var medicines = string.IsNullOrWhiteSpace(searchTerm)
+                ? await _api.GetMedicinesAsync()
+                : await _api.SearchMedicinesAsync(searchTerm);
+
+            ViewBag.SearchTerm = searchTerm;
+            return RenderView(medicines, "Medicines");
         }
 
         public IActionResult Create()
         {
-            return View();
+            return RenderView(null, "Add Medicine");
         }
 
         [HttpPost]
@@ -29,18 +33,18 @@ namespace MedicineInventory.MVC.Controllers
         {
             if (!ModelState.IsValid)
             {
-                return View(model);
+                return RenderView(model, "Add Medicine");
             }
 
             var success = await _api.AddMedicineAsync(model);
             if (!success)
             {
                 ModelState.AddModelError(string.Empty, "Failed to add medicine.");
-                return View(model);
+                return RenderView(model, "Add Medicine");
             }
 
             TempData["Success"] = "Medicine added successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToIndex();
         }
 
         public async Task<IActionResult> Edit(int id)
@@ -51,7 +55,7 @@ namespace MedicineInventory.MVC.Controllers
                 return NotFound();
             }
 
-            return View(medicine);
+            return RenderView(medicine, "Edit Medicine");
         }
 
         [HttpPost]
@@ -59,18 +63,18 @@ namespace MedicineInventory.MVC.Controllers
         {
             if (!ModelState.IsValid)
             {
-                return View(model);
+                return RenderView(model, "Edit Medicine");
             }
 
             var success = await _api.UpdateMedicineAsync(id, model);
             if (!success)
             {
                 ModelState.AddModelError(string.Empty, "Failed to update medicine.");
-                return View(model);
+                return RenderView(model, "Edit Medicine");
             }
 
             TempData["Success"] = "Medicine updated successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToIndex();
         }
 
         public async Task<IActionResult> Delete(int id)
@@ -81,7 +85,7 @@ namespace MedicineInventory.MVC.Controllers
                 return NotFound();
             }
 
-            return View(medicine);
+            return RenderView(medicine, "Delete Medicine");
         }
 
         [HttpPost, ActionName("Delete")]
@@ -97,7 +101,7 @@ namespace MedicineInventory.MVC.Controllers
                 TempData["Success"] = "Medicine deleted successfully.";
             }
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToIndex();
         }
     }
 }

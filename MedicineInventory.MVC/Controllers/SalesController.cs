@@ -1,11 +1,11 @@
-﻿using MedicineInventory.MVC.Models;
+using MedicineInventory.MVC.Models;
 using MedicineInventory.MVC.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace MedicineInventory.MVC.Controllers
 {
-    public class SalesController : Controller
+    public class SalesController : AjaxAwareController
     {
         private readonly ApiService _api;
 
@@ -17,13 +17,13 @@ namespace MedicineInventory.MVC.Controllers
         public async Task<IActionResult> Index()
         {
             var sales = await _api.GetSalesAsync();
-            return View(sales);
+            return RenderView(sales, "Sales");
         }
 
         public async Task<IActionResult> Create()
         {
             await RepopulateMedicinesDropdown();
-            return View();
+            return RenderView(null, "Record Sale");
         }
 
         [HttpPost]
@@ -32,7 +32,7 @@ namespace MedicineInventory.MVC.Controllers
             if (!ModelState.IsValid)
             {
                 await RepopulateMedicinesDropdown();
-                return View(model);
+                return RenderView(model, "Record Sale");
             }
 
             var (success, error) = await _api.RecordSaleAsync(model);
@@ -40,11 +40,11 @@ namespace MedicineInventory.MVC.Controllers
             {
                 ModelState.AddModelError(string.Empty, error ?? "Failed to record sale.");
                 await RepopulateMedicinesDropdown();
-                return View(model);
+                return RenderView(model, "Record Sale");
             }
 
             TempData["Success"] = "Sale recorded successfully.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToIndex();
         }
 
         private async Task RepopulateMedicinesDropdown()

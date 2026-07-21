@@ -28,6 +28,21 @@ namespace MedicineInventory.MVC.Services
             }
         }
 
+        public async Task<List<MedicineViewModel>> SearchMedicinesAsync(string name, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var result = await _httpClient.GetFromJsonAsync<List<MedicineViewModel>>(
+                    $"api/medicines/search?name={Uri.EscapeDataString(name)}", cancellationToken);
+                return result ?? new List<MedicineViewModel>();
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "Failed to search medicines for {Name}", name);
+                throw;
+            }
+        }
+
         public Task<bool> AddMedicineAsync(MedicineViewModel model, CancellationToken cancellationToken = default) =>
             SendAsync(() => _httpClient.PostAsJsonAsync("api/medicines", model, cancellationToken), $"add medicine {model?.FullName}");
 

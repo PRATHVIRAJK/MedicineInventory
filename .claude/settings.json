@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sS -D - -H \"X-Requested-With: fetch\" http://localhost:5237/Medicines/Edit/5 -o /tmp/edit5.html)",
+      "Bash(curl -sS -D - -H 'X-Requested-With: fetch' -X POST http://localhost:5237/Medicines/Edit/5 -d 'Id=5&FullName=AjaxTestMedUpdated&Notes=test2&Price=6.00&Quantity=25&ExpiryDate=2028-02-01&Brand=AjaxBrand2' -o /tmp/edit5_resp.html)",
+      "Bash(curl -sS http://localhost:5296/api/medicines/5)",
+      "Bash(curl -sS -H \"X-Requested-With: fetch\" http://localhost:5237/Medicines/Delete/5)",
+      "Bash(curl -sS -D - -H \"X-Requested-With: fetch\" -X POST http://localhost:5237/Medicines/Delete/5 -o /dev/null)",
+      "Bash(curl -sS -D - -H \"X-Requested-With: fetch\" http://localhost:5237/Sales -o /tmp/sales_ajax.html)",
+      "Bash(curl -sS -H \"X-Requested-With: fetch\" http://localhost:5237/Sales/Create)",
+      "Bash(curl -sS -H \"X-Requested-With: fetch\" \"http://localhost:5237/Medicines?searchTerm=Amoxicillin\")",
+      "Bash(curl -sS -o /dev/null -w \"spa.js status:%{http_code}\\\\n\" http://localhost:5237/js/spa.js)",
+      "Bash(curl -sS http://localhost:5237/js/spa.js)"
+    ]
+  }
+}
