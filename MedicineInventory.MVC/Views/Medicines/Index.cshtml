@@ -1,0 +1,55 @@
+﻿@model List<MedicineViewModel>
+
+@{
+    ViewData["Title"] = "Medicines";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Medicine Inventory</h2>
+    <a asp-action="Create" class="btn btn-primary">+ Add Medicine</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (Model == null || !Model.Any())
+{
+    <p class="text-muted">No medicines found.</p>
+}
+else
+{
+    <table class="table table-striped table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock Quantity</th>
+                <th>Expiry Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var medicine in Model)
+            {
+                <tr class="@(medicine.IsLowStock ? "table-warning" : "")">
+                    <td>@medicine.FullName</td>
+                    <td>@medicine.Notes</td>
+                    <td>@medicine.Price.ToString("C")</td>
+                    <td>@medicine.Quantity</td>
+                    <td>@medicine.ExpiryDate.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@medicine.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@medicine.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../MedicineInventory.Application/MedicineInventory.Application.csproj" />
+  <Project Path="../MedicineInventory.Domain/MedicineInventory.Domain.csproj" />
+  <Project Path="../MedicineInventory.Infrastructure/MedicineInventory.Infrastructure.csproj" />
+  <Project Path="../MedicineInventory.MVC/MedicineInventory.MVC.csproj" Id="3954ab0a-94a9-4387-a161-a94762fbb949" />
+  <Project Path="MedicineInventory.csproj" />
+</Solution>

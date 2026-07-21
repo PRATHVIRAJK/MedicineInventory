@@ -1,0 +1,70 @@
+@model MedicineInventory.MVC.Models.SaleViewModel
+
+@{
+    ViewData["Title"] = "Record Sale";
+}
+
+<h2>Record Sale</h2>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+<form asp-action="Create" method="post">
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="MedicineId" class="form-label"></label>
+
+        <select asp-for="MedicineId"
+                asp-items="ViewBag.Medicines"
+                class="form-select">
+            <option value="">-- Select Medicine --</option>
+        </select>
+
+        <span asp-validation-for="MedicineId"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="QuantitySold" class="form-label"></label>
+
+        <input asp-for="QuantitySold"
+               type="number"
+               min="1"
+               class="form-control" />
+
+        <span asp-validation-for="QuantitySold"
+              class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="UnitPrice" class="form-label"></label>
+
+        <input asp-for="UnitPrice"
+               type="number"
+               step="0.01"
+               class="form-control" />
+
+        <span asp-validation-for="UnitPrice"
+              class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Record Sale
+    </button>
+
+    <a asp-action="Index" class="btn btn-secondary">
+        Cancel
+    </a>
+
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

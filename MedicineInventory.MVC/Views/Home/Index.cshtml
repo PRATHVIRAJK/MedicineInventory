@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Medicine Inventory</h1>
+    <p>Manage your medicine stock and record sales.</p>
+
+    <div class="d-flex justify-content-center gap-3 mt-4">
+        <a asp-controller="Medicines" asp-action="Index" class="btn btn-primary">View Medicines</a>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-secondary">View Sales</a>
+    </div>
+</div>

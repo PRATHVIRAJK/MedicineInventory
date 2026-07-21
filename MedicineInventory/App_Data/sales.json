@@ -1,0 +1,42 @@
+[
+  {
+    "Id": 1,
+    "MedicineId": 1,
+    "QuantitySold": 2,
+    "UnitPrice": 25.50,
+    "TotalAmount": 51.00,
+    "SaleDate": "2026-07-20T17:44:15.9816177Z"
+  },
+  {
+    "Id": 2,
+    "MedicineId": 1,
+    "QuantitySold": 5,
+    "UnitPrice": 25.50,
+    "TotalAmount": 127.50,
+    "SaleDate": "2026-07-20T17:49:37.58Z"
+  },
+  {
+    "Id": 3,
+    "MedicineId": 1,
+    "QuantitySold": 5,
+    "UnitPrice": 25.50,
+    "TotalAmount": 127.50,
+    "SaleDate": "2026-07-20T17:49:37.58Z"
+  },
+  {
+    "Id": 4,
+    "MedicineId": 2,
+    "QuantitySold": 5,
+    "UnitPrice": 25.50,
+    "TotalAmount": 127.50,
+    "SaleDate": "2026-07-20T17:49:37.58Z"
+  },
+  {
+    "Id": 5,
+    "MedicineId": 2,
+    "QuantitySold": 5,
+    "UnitPrice": 120.00,
+    "TotalAmount": 600.00,
+    "SaleDate": "2026-07-20T17:49:37.58Z"
+  }
+]

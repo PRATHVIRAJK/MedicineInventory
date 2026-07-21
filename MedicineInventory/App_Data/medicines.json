@@ -1,0 +1,20 @@
+[
+  {
+    "Id": 1,
+    "FullName": "Paracetamol 500mg",
+    "Notes": "Fever Medicine",
+    "ExpiryDate": "2026-07-20T00:00:00",
+    "Quantity": 38,
+    "Price": 25.50,
+    "Brand": "Paracetamol"
+  },
+  {
+    "Id": 2,
+    "FullName": "Amoxicillin 250mg",
+    "Notes": "Antibiotic. Store below 25\u00B0C.",
+    "ExpiryDate": "2027-06-15T00:00:00Z",
+    "Quantity": 40,
+    "Price": 120.00,
+    "Brand": "MediCare"
+  }
+]

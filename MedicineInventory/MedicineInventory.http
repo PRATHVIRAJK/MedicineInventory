@@ -1,0 +1,6 @@
+@MedicineInventory_HostAddress = http://localhost:5296
+
+GET {{MedicineInventory_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
